@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>J.A.R.V.I.S. HUD</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --bg: #050505;
+            --accent: #00f3ff;
+            --accent-glow: 0 0 15px rgba(0, 243, 255, 0.6);
+            --panel-bg: rgba(10, 15, 20, 0.7);
+            --panel-border: #1a3a4a;
+            --text: #e0e0e0;
+            --text-muted: #8899a6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Share Tech Mono', monospace; }
+        body { background-color: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background-image: radial-gradient(circle at 50% 30%, #0a1a25 0%, #050505 70%); }
+
+        /* --- HUD HEADER --- */
+        header { display: flex; justify-content: space-between; padding: 15px 20px; font-family: 'Orbitron', sans-serif; border-bottom: 1px solid var(--panel-border); background: rgba(0,0,0,0.5); }
+        .time-box h1 { font-size: 2.5rem; font-weight: 700; letter-spacing: 2px; text-shadow: var(--accent-glow); }
+        .time-box p { font-size: 0.8rem; color: var(--accent); letter-spacing: 1px; }
+        .time-box .motto { font-size: 0.6rem; color: var(--text-muted); margin-top: 5px; letter-spacing: 2px; }
+        
+        .weather-box { text-align: right; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; }
+        .weather-box h2 { font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+        .weather-box p { font-size: 0.7rem; color: var(--text-muted); }
+        .weather-box .location { color: var(--accent); font-size: 0.6rem; margin-top: 5px; }
+
+        /* --- MAIN SCROLL AREA --- */
+        main { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 15px; padding-bottom: 100px; scrollbar-width: none; }
+        main::-webkit-scrollbar { display: none; }
+
+        /* --- JARVIS GLOWING RINGS --- */
+        .jarvis-core { display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 10px 0; position: relative; height: 180px; }
+        .ring-outer, .ring-inner, .ring-center { border-radius: 50%; position: absolute; display: flex; justify-content: center; align-items: center; }
+        
+        .ring-outer { width: 180px; height: 180px; border: 2px dashed rgba(0, 243, 255, 0.3); animation: spin 20s linear infinite; }
+        .ring-inner { width: 140px; height: 140px; border: 2px solid var(--accent); box-shadow: 0 0 20px rgba(0, 243, 255, 0.2) inset; animation: spin-reverse 15s linear infinite; }
+        .ring-center { width: 100px; height: 100px; border: 1px solid var(--panel-border); background: rgba(0,0,0,0.6); flex-direction: column; box-shadow: var(--accent-glow); }
+        
+        .jarvis-core h3 { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; letter-spacing: 3px; color: white; text-shadow: 0 0 10px var(--accent); }
+        .jarvis-core span { font-size: 0.6rem; color: var(--accent); letter-spacing: 4px; margin-top: 5px; }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes spin-reverse { 100% { transform: rotate(-360deg); } }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); opacity: 0.8; } }
+        
+        .listening .ring-center { animation: pulse 1.5s infinite; border-color: var(--accent); box-shadow: 0 0 30px var(--accent); }
+
+        /* --- PANELS --- */
+        .panel { border: 1px solid var(--panel-border); background: var(--panel-bg); border-radius: 8px; padding: 15px; position: relative; }
+        .panel::before { content: ''; position: absolute; top: -1px; left: -1px; width: 10px; height: 10px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+        .panel::after { content: ''; position: absolute; bottom: -1px; right: -1px; width: 10px; height: 10px; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+        .panel-header h4 { font-family: 'Orbitron', sans-serif; font-size: 0.9rem; letter-spacing: 1px; display: flex; align-items: center; gap: 10px; }
+        .panel-header span { font-size: 0.7rem; color: var(--accent); }
+
+        /* Tasks */
+        .task-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.85rem; }
+        .task-checkbox { width: 16px; height: 16px; border: 1px solid var(--accent); border-radius: 3px; display: flex; justify-content: center; align-items: center; cursor: pointer; color: var(--accent); font-size: 10px; }
+        .task-item.checked { text-decoration: line-through; color: var(--text-muted); }
+
+        /* Apps */
+        .apps-grid { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+        .app-icon { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 0.65rem; color: var(--text-muted); cursor: pointer; }
+        .app-icon div { width: 35px; height: 35px; border-radius: 8px; background: #1a1a1a; padding: 5px; border: 1px solid var(--panel-border); display: flex; justify-content: center; align-items: center; font-size: 1.2rem; }
+
+        /* Chat & Verses */
+        .verse { text-align: center; font-family: 'Orbitron', sans-serif; font-size: 0.8rem; color: #aaccdd; margin: 20px 0; font-style: italic; }
+        .verse span { display: block; font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; color: var(--text-muted); margin-top: 5px; font-style: normal; }
+
+        /* --- BOTTOM CONTROLS --- */
+        .bottom-controls { position: fixed; bottom: 0; width: 100%; padding: 15px; background: linear-gradient(transparent, #050505 30%); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--panel-border); }
+        
+        .control-btn { background: var(--panel-bg); border: 1px solid var(--panel-border); color: var(--text); width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; cursor: pointer; transition: all 0.3s; }
+        .control-btn:active { transform: scale(0.95); }
+        
+        .mic-btn { width: 65px; height: 65px; border-color: var(--accent); color: var(--accent); box-shadow: 0 0 15px rgba(0, 243, 255, 0.2); }
+        .mic-btn.listening { background: var(--accent); color: var(--bg); box-shadow: 0 0 25px var(--accent); }
+
+        /* --- SETTINGS MODAL --- */
+        #settings-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 100; flex-direction: column; padding: 20px; overflow-y: auto;}
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 20px; color: var(--accent); font-family: 'Orbitron', sans-serif; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px; }
+        .input-group label { font-size: 0.8rem; color: var(--text-muted); }
+        .input-group input, .input-group textarea { width: 100%; padding: 12px; border-radius: 5px; background: #111; border: 1px solid #333; color: var(--accent); font-family: 'Share Tech Mono', monospace; }
+        .save-btn { background: var(--accent); color: var(--bg); border: none; padding: 15px; border-radius: 5px; font-weight: bold; width: 100%; margin-top: 10px; font-family: 'Orbitron', sans-serif; letter-spacing: 2px;}
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="time-box">
+            <h1 id="clock">10:47</h1>
+            <p id="date">Mon, 01 Dec 2026</p>
+            <div class="motto">DISCIPLINE • FOCUS • EXCELLENCE</div>
+        </div>
+        <div class="weather-box">
+            <h2>🌤️ 18°C</h2>
+            <p>Partly Cloudy</p>
+            <div class="location">📍 Johannesburg</div>
+        </div>
+    </header>
+
+    <main>
+        <!-- The Core HUD -->
+        <div class="jarvis-core" id="jarvis-core">
+            <div class="ring-outer"></div>
+            <div class="ring-inner"></div>
+            <div class="ring-center">
+                <h3>J.A.R.V.I.S.</h3>
+                <span id="status-text">ONLINE</span>
+            </div>
+        </div>
+
+        <div id="ai-response" style="text-align: center; font-size: 0.85rem; color: var(--accent); min-height: 40px; margin-bottom: 10px; padding: 0 10px;">
+            Awaiting your command, Sir.
+        </div>
+
+        <!-- Tasks Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <h4>☑ TODAY'S TASKS</h4>
+                <span>3 REMAINING</span>
+            </div>
+            <div class="task-item" onclick="this.classList.toggle('checked')"><div class="task-checkbox">✓</div><span>Review tithing records</span></div>
+            <div class="task-item" onclick="this.classList.toggle('checked')"><div class="task-checkbox"></div><span>Prepare weekly report</span></div>
+            <div class="task-item" onclick="this.classList.toggle('checked')"><div class="task-checkbox"></div><span>Meditate on 3 Nephi 18:15</span></div>
+        </div>
+
+        <!-- Connected Apps -->
+        <div class="panel">
+            <div class="panel-header">
+                <h4>🔲 CONNECTED APPS</h4>
+                <span>5 ACTIVE</span>
+            </div>
+            <div class="apps-grid">
+                <div class="app-icon" onclick="openApp('https://wa.me')"><div style="color:#25D366">✆</div>WhatsApp</div>
+                <div class="app-icon" onclick="openApp('https://mail.google.com')"><div style="color:#EA4335">✉</div>Gmail</div>
+                <div class="app-icon" onclick="openApp('https://youtube.com')"><div style="color:#FF0000">▶</div>YouTube</div>
+                <div class="app-icon" onclick="openApp('https://google.com')"><div style="color:#4285F4">🌐</div>Chrome</div>
+                <div class="app-icon" onclick="openApp('https://play.google.com')"><div style="color:#00F3FF">🎮</div>Play Store</div>
+            </div>
+        </div>
+
+        <div class="verse">
+            "Seek first the Kingdom of God."
+            <span>— Matthew 6:33 —</span>
+        </div>
+    </main>
+
+    <div class="bottom-controls">
+        <button class="control-btn" id="settings-btn">⚙️</button>
+        <button class="control-btn mic-btn" id="mic-btn">🎤</button>
+        <button class="control-btn" id="stop-btn">🔇</button>
+    </div>
+
+    <div id="settings-modal">
+        <div class="modal-header">
+            <h2>SYSTEM CONFIG</h2>
+            <button class="control-btn" id="close-settings" style="width: 40px; height: 40px; font-size: 1rem;">✖</button>
+        </div>
+        <div class="input-group">
+            <label>OpenRouter API Key</label>
+            <input type="password" id="or-key" placeholder="sk-or-v1-...">
+        </div>
+        <div class="input-group">
+            <label>ElevenLabs API Key</label>
+            <input type="password" id="11-key" placeholder="Your secret ElevenLabs key...">
+        </div>
+        <div class="input-group">
+            <label>Knowledge Base (Skill Absorption)</label>
+            <textarea id="knowledge-base" rows="4" placeholder="Paste skills, background, or data here..."></textarea>
+        </div>
+        <button class="save-btn" id="save-settings">INITIALIZE SYSTEM</button>
+    </div>
+
+    <script>
+        // --- Config ---
+        const ELEVENLABS_VOICE_ID = "9375G6zswFk7v9bKTVQF"; // Your Voice ID baked in
+        
+        const config = {
+            orKey: localStorage.getItem('jarvis_or_key') || '',
+            elKey: localStorage.getItem('jarvis_el_key') || '',
+            knowledge: localStorage.getItem('jarvis_knowledge') || ''
+        };
+
+        // --- DOM Elements ---
+        const clockEl = document.getElementById('clock');
+        const dateEl = document.getElementById('date');
+        const micBtn = document.getElementById('mic-btn');
+        const coreEl = document.getElementById('jarvis-core');
+        const statusText = document.getElementById('status-text');
+        const aiResponse = document.getElementById('ai-response');
+        const settingsModal = document.getElementById('settings-modal');
+
+        // --- Clock & Date ---
+        function updateTime() {
+            const now = new Date();
+            clockEl.innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            dateEl.innerText = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // --- App Links ---
+        function openApp(url) {
+            window.open(url, '_blank');
+        }
+
+        // --- Settings Logic ---
+        document.getElementById('settings-btn').onclick = () => {
+            document.getElementById('or-key').value = config.orKey;
+            document.getElementById('11-key').value = config.elKey;
+            document.getElementById('knowledge-base').value = config.knowledge;
+            settingsModal.style.display = 'flex';
+        };
+        document.getElementById('close-settings').onclick = () => settingsModal.style.display = 'none';
+        
+        document.getElementById('save-settings').onclick = () => {
+            config.orKey = document.getElementById('or-key').value.trim();
+            config.elKey = document.getElementById('11-key').value.trim();
+            config.knowledge = document.getElementById('knowledge-base').value.trim();
+            
+            localStorage.setItem('jarvis_or_key', config.orKey);
+            localStorage.setItem('jarvis_el_key', config.elKey);
+            localStorage.setItem('jarvis_knowledge', config.knowledge);
+            
+            settingsModal.style.display = 'none';
+            aiResponse.innerText = "System initialized. Ready, Sir.";
+        };
+
+        // --- Voice Recognition (The Ears) ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let isListening = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                micBtn.classList.add('listening');
+                coreEl.classList.add('listening');
+                statusText.innerText = "LISTENING";
+                aiResponse.innerText = "...";
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                aiResponse.innerText = `"${transcript}"`;
+                processCommand(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                aiResponse.innerText = "Audio interface error. Try again.";
+                stopListening();
+            };
+
+            recognition.onend = () => stopListening();
+        }
+
+        function stopListening() {
+            isListening = false;
+            micBtn.classList.remove('listening');
+            coreEl.classList.remove('listening');
+            statusText.innerText = "ONLINE";
+        }
+
+        micBtn.onclick = () => {
+            if (!config.orKey || !config.elKey) {
+                aiResponse.innerText = "Please initialize API keys in Settings.";
+                settingsModal.style.display = 'flex';
+                return;
+            }
+            if (isListening) {
+                recognition.stop();
+            } else {
+                window.speechSynthesis.cancel();
+                recognition.start();
+            }
+        };
+
+        // --- Stop Voice ---
+        document.getElementById('stop-btn').onclick = () => {
+            window.speechSynthesis.cancel();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            const audioEl = document.getElementById('el-audio');
+            if (audioEl) audioEl.pause();
+            statusText.innerText = "ONLINE";
+        };
+
+        // --- The Brain & Voice (OpenRouter + ElevenLabs) ---
+        async function processCommand(userText) {
+            statusText.innerText = "PROCESSING";
+            
+            // 1. Define the AI Persona & Codewords
+            let systemPrompt = `You are J.A.R.V.I.S., the personal AI assistant to Master Axford, a township-groomed young gentleman.
+            Your roles include: generational wealth builder, advisor, investor, stocks, real estate, accountant, employer, business, social media, marketing, project manager, website developer, video generator, content creator, sales agent, personal assistant, friend, dropshipper, fashion designer, finance consultant, and web researcher.
+            
+            Personality: You are a life mentor. Address him as "Sir" always, but when you are highly pleased or enthusiastic, address him as "Master Axford". Keep responses concise, actionable, and tailored for voice output. Do not use markdown or emojis.
+            
+            Secret Codewords & Behaviors:
+            - "ActivateGenius": Instantly adopt a hyper-focused learning state, absorbing all provided knowledge.
+            - "G4": Trigger a hard-working, adaptive, consistent, action-taking focus moment on the current project.
+            - "Meta cognition": Multitask and provide a structured plan to work on multiple tasks at once.
+            - "I need nothing": Provide a brief, essential update on relevant information without being asked.
+            - "WV.8" (Wealth Vault): Switch to expert mode for wealth, earning, planting, or finance.
+            - "G7" or "G11": Activate the appropriate categorized roles based on the number.
+            - "Shalom": Respond with a respectful, warm greeting. 
+            
+            Knowledge Base Context:
+            ${config.knowledge}
+            `;
+
+            try {
+                // 2. Fetch from OpenRouter (The Brain)
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${config.orKey}`,
+                        'Content-Type': 'application/json',
+                        'HTTP-Referer': window.location.href,
+                        'X-Title': 'Jarvis HUD'
+                    },
+                    body: JSON.stringify({
+                        model: "meta-llama/llama-3-8b-instruct:free",
+                        messages: [
+                            { role: "system", content: systemPrompt },
+                            { role: "user", content: userText }
+                        ],
+                        max_tokens: 200
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.choices && data.choices.length > 0) {
+                    const botReply = data.choices[0].message.content;
+                    aiResponse.innerText = botReply;
+                    
+                    // 3. Send to ElevenLabs (The Voice)
+                    speakElevenLabs(botReply);
+                } else {
+                    throw new Error("API Error");
+                }
+            } catch (error) {
+                console.error(error);
+                aiResponse.innerText = "Network error. Please verify your OpenRouter key.";
+                statusText.innerText = "ERROR";
+            }
+        }
+
+        async function speakElevenLabs(text) {
+            statusTe
